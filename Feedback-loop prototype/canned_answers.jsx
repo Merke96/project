@@ -58,6 +58,22 @@ const CANNED_DEFAULT = (
   </>
 );
 
+const SOURCES_BYGGETILLADELSE = [
+  { label: 'Byg og Miljø – Tjek om dit byggeri kræver byggetilladelse' },
+  { label: 'KKDK – Trin 1: Før du søger byggetilladelse' },
+  { label: 'KKDK – Ansøgningsmateriale og dokumentation til byggeri' },
+  { label: 'KKDK – Privat byggerådgiver – medarbejdervejledning' },
+];
+
+const SOURCES_PAS = [
+  { label: 'KKDK – Pas og kørekort – bestil tid i Borgerservice' },
+  { label: 'Borgerservice – Vejledning om børnepas og samtykke' },
+];
+
+const SOURCES_DEFAULT = [
+  { label: 'KKDK – Borgerservice – generel vejledning' },
+];
+
 function pickCannedAnswer(question) {
   const q = (question || "").toLowerCase();
   if (q.includes("byggetill") || q.includes("byggeri") || q.includes("ansøg")) return CANNED_BYGGETILLADELSE;
@@ -65,4 +81,12 @@ function pickCannedAnswer(question) {
   return CANNED_DEFAULT;
 }
 
+function pickCannedSources(question) {
+  const q = (question || "").toLowerCase();
+  if (q.includes("byggetill") || q.includes("byggeri") || q.includes("ansøg")) return SOURCES_BYGGETILLADELSE;
+  if (q.includes("pas") || q.includes("barn")) return SOURCES_PAS;
+  return SOURCES_DEFAULT;
+}
+
 window.pickCannedAnswer = pickCannedAnswer;
+window.pickCannedSources = pickCannedSources;

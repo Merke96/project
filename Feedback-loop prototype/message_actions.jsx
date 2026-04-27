@@ -8,7 +8,7 @@ const FEEDBACK_CATEGORIES_DEFAULT = [
   "Manglende kilder",
 ];
 
-function MessageActions({ messageId, categories, onSubmitFeedback }) {
+function MessageActions({ messageId, categories, sources, copyText, onSubmitFeedback }) {
   const [vote, setVote] = React.useState(null); // null | 'up' | 'down'
   const [selected, setSelected] = React.useState([]);
   const [comment, setComment] = React.useState("");
@@ -16,22 +16,19 @@ function MessageActions({ messageId, categories, onSubmitFeedback }) {
   const [showSubmitTooltip, setShowSubmitTooltip] = React.useState(false);
   const [showUrgentTooltip, setShowUrgentTooltip] = React.useState(false);
   const [urgent, setUrgent] = React.useState(false);
+  const [showSources, setShowSources] = React.useState(false);
+  const [copyDone, setCopyDone] = React.useState(false);
 
   const cats = categories || FEEDBACK_CATEGORIES_DEFAULT;
 
   const handleThumbUp = () => {
     if (submitted) return;
-    if (vote === 'up') {
-      setVote(null);
-    } else {
-      setVote('up');
-    }
+    setVote(vote === 'up' ? null : 'up');
   };
 
   const handleThumbDown = () => {
     if (submitted) return;
     if (vote === 'down') {
-      // collapse form
       setVote(null);
       setSelected([]);
       setUrgent(false);
@@ -40,15 +37,28 @@ function MessageActions({ messageId, categories, onSubmitFeedback }) {
     }
   };
 
+  const handleCancel = () => {
+    setVote(null);
+    setSelected([]);
+    setComment("");
+    setUrgent(false);
+  };
+
+  const handleCopy = () => {
+    if (!copyText) return;
+    navigator.clipboard.writeText(copyText).then(() => {
+      setCopyDone(true);
+      setTimeout(() => setCopyDone(false), 2000);
+    });
+  };
+
   const toggleCat = (cat) => {
     setSelected((prev) =>
       prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]
     );
   };
 
-  const toggleUrgent = () => {
-    setUrgent((u) => !u);
-  };
+  const toggleUrgent = () => setUrgent((u) => !u);
 
   const handleSubmitClick = () => {
     if (selected.length === 0) return;
@@ -68,11 +78,15 @@ function MessageActions({ messageId, categories, onSubmitFeedback }) {
   return (
     <div>
       <div className="actions">
-        <button className="actions__btn" type="button">
-          Kilder <Icons.Chevron style={{width: 12, height: 12}}/>
+        <button
+          className={`actions__btn ${showSources ? 'active' : ''}`}
+          type="button"
+          onClick={() => setShowSources((s) => !s)}
+        >
+          Kilder <Icons.Chevron style={{width: 12, height: 12, transition: 'transform 0.18s', transform: showSources ? 'rotate(180deg)' : 'none'}}/>
         </button>
-        <button className="actions__btn" type="button">
-          <Icons.Copy style={{width: 14, height: 14}}/> Kopiér svar
+        <button className="actions__btn" type="button" onClick={handleCopy}>
+          <Icons.Copy style={{width: 14, height: 14}}/> {copyDone ? 'Kopieret!' : 'Kopiér svar'}
         </button>
         <button
           className={`thumb thumb--up ${vote === 'up' ? 'active' : ''}`}
@@ -106,6 +120,26 @@ function MessageActions({ messageId, categories, onSubmitFeedback }) {
           </span>
         )}
       </div>
+
+      {showSources && (
+        <div className="sources-panel">
+          <div className="sources-panel__label">Kilder anvendt i dette svar</div>
+          {(!sources || sources.length === 0) ? (
+            <span style={{color:'#a8a499', fontStyle:'italic', fontSize:12}}>Ingen kilder registreret</span>
+          ) : (
+            sources.map((s, i) => (
+              <a key={i} href="#" onClick={(e) => e.preventDefault()} className="sources-panel__item">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}>
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                  <polyline points="15 3 21 3 21 9"/>
+                  <line x1="10" y1="14" x2="21" y2="3"/>
+                </svg>
+                {s.label}
+              </a>
+            ))
+          )}
+        </div>
+      )}
 
       {vote === 'down' && !submitted && (
         <div className="feedback-form">
@@ -153,6 +187,9 @@ function MessageActions({ messageId, categories, onSubmitFeedback }) {
                   Markér hvis fejlen haster
                 </div>
               )}
+            </button>
+            <button type="button" className="btn-cancel" onClick={handleCancel}>
+              Afbryd
             </button>
             <button
               type="button"

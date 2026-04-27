@@ -2,6 +2,14 @@
 
 const { useState, useEffect, useRef } = React;
 
+function extractText(node) {
+  if (node == null) return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(extractText).join(' ');
+  if (node.props && node.props.children != null) return extractText(node.props.children);
+  return '';
+}
+
 function AppShell() {
   return (
     <FeedbackStoreProvider>
@@ -18,6 +26,7 @@ function App() {
   const [thinking, setThinking] = useState(false);
   const scrollRef = useRef(null);
   const store = useFeedbackStore();
+  const unhandledCount = store.items.filter(it => !it.handled).length;
 
   const FEEDBACK_CATEGORIES = [
   "Forkert svar",
@@ -46,6 +55,7 @@ function App() {
         id: `b-${Date.now()}`,
         role: "bot",
         content: pickCannedAnswer(trimmed),
+        sources: pickCannedSources(trimmed),
         question: trimmed
       };
       setMessages((m) => [...m, botMsg]);
@@ -168,8 +178,12 @@ function App() {
           className={`rail__item ${view === 'feedback' ? 'active' : ''}`}
           onClick={() => setView(view === 'feedback' ? 'chat' : 'feedback')}
           title="Feedback">
-          
-          <FeedbackRailIcon />
+          <div style={{position:'relative', display:'inline-flex'}}>
+            <FeedbackRailIcon />
+            {unhandledCount > 0 && (
+              <span className="rail__badge">{unhandledCount}</span>
+            )}
+          </div>
           Feedback
         </div>
       </aside>
@@ -206,6 +220,8 @@ function Message({ message, prevUserMessage, categories, onSubmitFeedback }) {
         <MessageActions
           messageId={message.id}
           categories={categories}
+          sources={message.sources || []}
+          copyText={extractText(message.content)}
           onSubmitFeedback={(payload) => onSubmitFeedback(payload, question, message.content)} />
         
       </div>
@@ -217,7 +233,7 @@ function seedMessages() {
   return [
   { id: 'b-greet', role: 'bot', content: <p>Hej! Hvad kan jeg hjælpe dig med?</p> },
   { id: 'u-1', role: 'user', text: 'Hvordan ansøger borger om at få en byggetilladelse?' },
-  { id: 'b-1', role: 'bot', content: pickCannedAnswer('byggetilladelse') }];
+  { id: 'b-1', role: 'bot', content: pickCannedAnswer('byggetilladelse'), sources: pickCannedSources('byggetilladelse') }];
 
 }
 
